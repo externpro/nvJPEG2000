@@ -35,25 +35,17 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   set(nvLibs)
 endif()
 if(nvLibs)
-  set(libName ${PROJECT_NAME}::${nvName})
   set(libFileName ${CMAKE_STATIC_LIBRARY_PREFIX}${nvName}${fnStatic}${CMAKE_STATIC_LIBRARY_SUFFIX})
   set(dllFileName ${CMAKE_SHARED_LIBRARY_PREFIX}${nvName}${fnShared}${CMAKE_SHARED_LIBRARY_SUFFIX})
-  string(JOIN "\n" EXT1
-    "get_filename_component(PKG_ROOTDIR \${CMAKE_CURRENT_LIST_DIR}/../.. ABSOLUTE)"
-    "get_filename_component(PKG_ROOTDIR \${PKG_ROOTDIR} ABSOLUTE) # remove relative parts"
-    "if(NOT TARGET ${libName})"
-    "  add_library(${libName} STATIC IMPORTED)"
-    "  set(libRelease \${PKG_ROOTDIR}/${CMAKE_INSTALL_LIBDIR}/${libFileName})"
-    "  if(EXISTS \"\${libRelease}\")"
-    "    set_property(TARGET ${libName} APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)"
-    "    set_target_properties(${libName} PROPERTIES"
-    "      IMPORTED_LINK_INTERFACE_LANGUAGES_RELEASE \"C\""
-    "      IMPORTED_LOCATION_RELEASE \"\${libRelease}\""
-    "      INTERFACE_INCLUDE_DIRECTORIES \"\${PKG_ROOTDIR}/${CMAKE_INSTALL_INCLUDEDIR}\""
-    "      )"
-    "  endif()"
-    "endif()"
-    "set(dllPath \${PKG_ROOTDIR}/${CMAKE_INSTALL_LIBDIR}/${dllFileName})"
+  xpPrebuiltComponent(${nvName} TYPE archive
+    LOCATION "${CMAKE_INSTALL_LIBDIR}/${libFileName}"
+    LINK_LANGUAGES c INCLUDES ${CMAKE_INSTALL_INCLUDEDIR}
+    )
+  xpPrebuiltComponent(${nvName}-dll TYPE dylib
+    LOCATION "${CMAKE_INSTALL_LIBDIR}/${dllFileName}"
+    )
+  string(JOIN "\n" EXT3
+    "get_target_property(dllPath ${PROJECT_NAME}::${nvName}-dll IMPORTED_LOCATION)"
     "if(EXISTS \"\${dllPath}\")"
     "  set(NVJPEG2000_DLLS \"\${dllPath}\")"
     "  list(APPEND reqVars NVJPEG2000_DLLS)"
